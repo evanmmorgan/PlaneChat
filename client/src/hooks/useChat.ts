@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { toPlainText } from "../utils/plainText";
 
 export type Message = {
   id: string;
@@ -27,7 +28,7 @@ export function useChat(initialMessages: Message[]) {
 
     const controller = new AbortController();
     abortRef.current = controller;
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
+    const apiUrl = import.meta.env.VITE_API_URL || "";
 
     try {
       const response = await fetch(`${apiUrl}/api/chat`, {
@@ -80,6 +81,11 @@ export function useChat(initialMessages: Message[]) {
             );
           }
           if (event.type === "done") {
+            setMessages((current) =>
+              current.map((item) => item.id === assistantMessage.id
+                ? { ...item, content: toPlainText(item.content) }
+                : item),
+            );
             setIsStreaming(false);
           }
         }

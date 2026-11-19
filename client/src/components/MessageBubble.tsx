@@ -1,4 +1,5 @@
 import type { Message } from "../hooks/useChat";
+import { toPlainText } from "../utils/plainText";
 
 export function MessageBubble({ message }: { message: Message }) {
   const isCaptain = message.role === "assistant";
@@ -16,7 +17,9 @@ export function MessageBubble({ message }: { message: Message }) {
             : "rounded-br-sm bg-navy text-white"
         }`}
       >
-        {message.content || <span className="text-slate-500">Captain is typing...</span>}
+        {message.content
+          ? toPlainText(message.content)
+          : <span className="text-slate-500">Captain is typing...</span>}
       </div>
     </div>
   );

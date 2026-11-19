@@ -1,7 +1,6 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import Anthropic from "@anthropic-ai/sdk";
 import { captainSystemPrompt } from "./systemPrompt.js";
 import { chatRateLimit } from "./rateLimit.js";
 
@@ -41,7 +40,7 @@ app.post("/api/chat", chatRateLimit, async (req, res) => {
   }
 
   res.status(200);
-  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
   res.flushHeaders();
@@ -50,26 +49,60 @@ app.post("/api/chat", chatRateLimit, async (req, res) => {
     res.write(`data: ${JSON.stringify(data)}\n\n`);
   };
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    writeEvent({ type: "text", text: "I lost radio contact for a second. Try asking again." });
-    writeEvent({ type: "done" });
-    return res.end();
-  }
-
   try {
-    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-    const stream = anthropic.messages.stream({
-      model: "claude-sonnet-5-5",
-      max_tokens: 800,
-      system: captainSystemPrompt,
-      messages,
+    const upstream = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "openai-fast",
+        messages: [
+          { role: "system", content: captainSystemPrompt },
+          ...messages,
+        ],
+        max_tokens: 800,
+        stream: true,
+      }),
     });
 
-    stream.on("text", (text) => writeEvent({ type: "text", text }));
-    await stream.done();
+    if (!upstream.ok) {
+      throw new Error(`Free AI provider returned ${upstream.status}`);
+    }
+    if (!upstream.body) {
+      throw new Error("Free AI provider returned no response body");
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+    const reader = upstream.body.getReader();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop() || "";
+
+      for (const block of blocks) {
+        for (const line of block.split("\n")) {
+          if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim();
+          if (!payload || payload === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(payload);
+            const text = parsed.choices?.[0]?.delta?.content;
+            if (typeof text === "string" && text) {
+              writeEvent({ type: "text", text });
+            }
+          } catch {
+            // Ignore malformed provider events and continue.
+          }
+        }
+      }
+    }
+
     writeEvent({ type: "done" });
   } catch (error) {
-    console.error("Anthropic API error:", error);
+    console.error("Free AI provider error:", error);
     writeEvent({ type: "text", text: "I lost radio contact for a second. Try asking again." });
     writeEvent({ type: "done" });
   }
