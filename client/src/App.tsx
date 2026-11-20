@@ -46,6 +46,22 @@ interface SpeechRecognitionEventLike {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
 }
 
+function BackgroundCloud({ className }: { className: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 120 50"
+      className={`pointer-events-none absolute h-auto ${className}`}
+    >
+      <path
+        d="M16 43h78a18 18 0 0 0 0-36 18 18 0 0 0-17 12A22 22 0 0 0 36 17a19 19 0 0 0-20 26Z"
+        fill="white"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   const [breathingOpen, setBreathingOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -117,9 +133,15 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-dvh min-h-[600px] flex-col bg-sky text-slate-900">
-      <Header onNewConversation={newConversation} />
-      <main className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col px-2 sm:px-4">
+    <div className="relative isolate flex h-dvh min-h-[600px] flex-col overflow-hidden bg-sky text-slate-900">
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <BackgroundCloud className="left-[5%] top-[22%] w-28 opacity-60" />
+        <BackgroundCloud className="right-[4%] top-[43%] w-24 opacity-50" />
+        <BackgroundCloud className="bottom-[19%] left-[20%] w-20 opacity-40" />
+      </div>
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        <Header onNewConversation={newConversation} />
+        <main className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col px-2 sm:px-4">
         <ChatWindow messages={messages} />
 
         {error && (
@@ -197,8 +219,9 @@ export default function App() {
             )}
           </div>
         </div>
-      </main>
-      <BreathingExercise open={breathingOpen} onClose={() => setBreathingOpen(false)} />
+        </main>
+        <BreathingExercise open={breathingOpen} onClose={() => setBreathingOpen(false)} />
+      </div>
     </div>
   );
 }
