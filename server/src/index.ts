@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { captainSystemPrompt } from "./systemPrompt.js";
+import { captainSystemPrompt, createAircraftContext } from "./systemPrompt.js";
 import { chatRateLimit } from "./rateLimit.js";
 
 const app = express();
@@ -21,6 +21,7 @@ type ChatMessage = {
 
 app.post("/api/chat", chatRateLimit, async (req, res) => {
   const messages = req.body?.messages as ChatMessage[] | undefined;
+  const flightType = typeof req.body?.flightType === "string" ? req.body.flightType.trim() : "";
 
   if (!Array.isArray(messages)) {
     return res.status(400).json({ error: "Messages must be an array." });
@@ -56,7 +57,7 @@ app.post("/api/chat", chatRateLimit, async (req, res) => {
       body: JSON.stringify({
         model: "openai-fast",
         messages: [
-          { role: "system", content: captainSystemPrompt },
+          { role: "system", content: `${captainSystemPrompt}\n\n${createAircraftContext(flightType)}` },
           ...messages,
         ],
         max_tokens: 800,

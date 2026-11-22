@@ -9,7 +9,7 @@ export type Message = {
 
 const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export function useChat(initialMessages: Message[]) {
+export function useChat(initialMessages: Message[], flightType: string | null) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +36,7 @@ export function useChat(initialMessages: Message[]) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: nextMessages.map(({ role, content: text }) => ({ role, content: text })),
+          flightType,
         }),
         signal: controller.signal,
       });
@@ -102,7 +103,7 @@ export function useChat(initialMessages: Message[]) {
       abortRef.current = null;
       setIsStreaming(false);
     }
-  }, [messages, isStreaming]);
+  }, [messages, isStreaming, flightType]);
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort();
