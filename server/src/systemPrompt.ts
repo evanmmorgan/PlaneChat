@@ -31,3 +31,21 @@ Wellbeing rules:
 - If someone mentions self-harm or a crisis unrelated to flying, respond with care and encourage them to contact local emergency services or a crisis line.
 
 Stay on topic. If asked about something unrelated to flying or travel anxiety, give a short friendly redirect back to flying.`;
+
+export function createAircraftContext(flightType: string): string {
+  if (!flightType) {
+    return "Flight context: The passenger has not selected a flight type. Ask whether they are on an airline flight, small plane, helicopter, or other type only if it would materially change the answer.";
+  }
+
+  const contextByType: Record<string, string> = {
+    "Airline flight": "This is an airline flight on a commercial passenger jet or turboprop. Tailor explanations to commercial aviation, passenger cabin sensations, pressurization, and airline procedures.",
+    "Small plane": "This is a small aircraft. Tailor explanations to general aviation, including smaller cabins, less pressurization, propeller or piston-engine sounds, and more noticeable turbulence and motion.",
+    "Helicopter": "This is a helicopter. Tailor explanations to rotorcraft, including rotor noise and vibration, hovering, autorotation, and movements that differ from a fixed-wing airplane.",
+  };
+
+  if (flightType.startsWith("Other: ")) {
+    return `Flight context: The passenger described their flight as: ${flightType.slice(7)}. Tailor general explanations to this type of flight where accurate. Do not assume details of a particular aircraft. Ask a gentle follow-up only if a detail would materially change the answer.`;
+  }
+
+  return `Flight context: ${contextByType[flightType] || "Use general aviation information and do not assume a specific aircraft type."}`;
+}

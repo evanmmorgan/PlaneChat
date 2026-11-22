@@ -3,9 +3,11 @@ import { BreathingExercise } from "./components/BreathingExercise";
 import { ChatWindow } from "./components/ChatWindow";
 import { Header } from "./components/Header";
 import { QuickQuestions } from "./components/QuickQuestions";
+import { FlightTypeSelection } from "./components/FlightTypeSelection";
 import { useChat, type Message } from "./hooks/useChat";
 
 const STORAGE_KEY = "ask-the-captain-conversation";
+const FLIGHT_TYPE_STORAGE_KEY = "ask-the-captain-flight-type";
 
 const openingMessage = (): Message => ({
   id: "opening",
@@ -22,6 +24,24 @@ function readMessages(): Message[] {
     return Array.isArray(parsed) && parsed.length ? parsed : [openingMessage()];
   } catch {
     return [openingMessage()];
+  }
+}
+
+const validFlightTypes = new Set([
+  "Airline flight",
+  "Small plane",
+  "Helicopter",
+]);
+
+function readFlightType(): string | null {
+  try {
+    const saved = localStorage.getItem(FLIGHT_TYPE_STORAGE_KEY);
+    return saved &&
+      (validFlightTypes.has(saved) || /^Other: .{1,80}$/.test(saved))
+      ? saved
+      : null;
+  } catch {
+    return null;
   }
 }
 
@@ -64,12 +84,23 @@ function BackgroundCloud({ className }: { className: string }) {
 
 export default function App() {
   const [breathingOpen, setBreathingOpen] = useState(false);
+  const [flightType, setFlightType] = useState<string | null>(() => readFlightType());
+  const [flightTypeSelectionOpen, setFlightTypeSelectionOpen] = useState(() => !readFlightType());
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const { messages, isStreaming, error, sendMessage, stopStreaming, clearMessages } =
-    useChat(readMessages());
+    useChat(readMessages(), flightType);
+
+  const selectFlightType = (selected: string) => {
+    setFlightType(selected);
+    try {
+      localStorage.setItem(FLIGHT_TYPE_STORAGE_KEY, selected);
+    } catch {
+      // Persistence is optional.
+    }
+  };
 
   useEffect(() => {
     try {
@@ -140,7 +171,11 @@ export default function App() {
         <BackgroundCloud className="bottom-[19%] left-[20%] w-20 opacity-40" />
       </div>
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        <Header onNewConversation={newConversation} />
+        <Header
+          flightType={flightType}
+          onChangeFlightType={() => setFlightTypeSelectionOpen(true)}
+          onNewConversation={newConversation}
+        />
         <main className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col px-2 sm:px-4">
         <ChatWindow messages={messages} />
 
@@ -221,6 +256,12 @@ export default function App() {
         </div>
         </main>
         <BreathingExercise open={breathingOpen} onClose={() => setBreathingOpen(false)} />
+        <FlightTypeSelection
+          open={flightTypeSelectionOpen}
+          selected={flightType}
+          onSelect={selectFlightType}
+          onClose={() => setFlightTypeSelectionOpen(false)}
+        />
       </div>
     </div>
   );

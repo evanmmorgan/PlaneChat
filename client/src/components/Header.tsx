@@ -1,4 +1,12 @@
-export function Header({ onNewConversation }: { onNewConversation: () => void }) {
+export function Header({
+  flightType,
+  onChangeFlightType,
+  onNewConversation,
+}: {
+  flightType: string | null;
+  onChangeFlightType: () => void;
+  onNewConversation: () => void;
+}) {
   return (
     <header className="border-b border-slate-200 bg-white/95 px-4 py-3">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
@@ -15,13 +23,23 @@ export function Header({ onNewConversation }: { onNewConversation: () => void })
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onNewConversation}
-          className="shrink-0 rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold text-navy hover:bg-sky focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-        >
-          New conversation
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onChangeFlightType}
+            className="max-w-36 rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold text-navy hover:bg-sky focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            title="Change flight type"
+          >
+            <span className="block truncate">{flightType || "Choose flight type"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onNewConversation}
+            className="shrink-0 rounded-full border border-slate-300 px-3 py-2 text-sm font-semibold text-navy hover:bg-sky focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          >
+            New conversation
+          </button>
+        </div>
       </div>
     </header>
   );
