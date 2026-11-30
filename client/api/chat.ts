@@ -1,4 +1,4 @@
-import { captainSystemPrompt, createAircraftContext } from "./_systemPrompt";
+import { captainSystemPrompt, createAircraftContext } from "./_systemPrompt.js";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
